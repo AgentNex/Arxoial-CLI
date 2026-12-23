@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/arxoial/arxoial/internal/config"
@@ -39,9 +40,40 @@ func NewApp() *App {
 		HomeDir:    os.UserHomeDir,
 		Getwd:      os.Getwd,
 		LookupEnv:  os.LookupEnv,
-		LookupPath: exec.LookPath,
+		LookupPath: lookPath,
 		Now:        time.Now,
 	}
+}
+
+// lookPath finds an executable on PATH using os.Stat instead of exec.LookPath.
+// exec.LookPath calls faccessat2, which Android's seccomp policy can kill with
+// SIGSYS on Termux when the binary was cross-compiled with an upstream Go
+// toolchain.
+func lookPath(file string) (string, error) {
+	if file == "" {
+		return "", exec.ErrNotFound
+	}
+	if strings.ContainsRune(file, os.PathSeparator) {
+		return checkExecutable(file)
+	}
+	for _, dir := range filepath.SplitList(os.Getenv("PATH")) {
+		if dir == "" {
+			dir = "."
+		}
+		candidate := filepath.Join(dir, file)
+		if path, err := checkExecutable(candidate); err == nil {
+			return path, nil
+		}
+	}
+	return "", exec.ErrNotFound
+}
+
+func checkExecutable(path string) (string, error) {
+	info, err := os.Stat(path)
+	if err != nil || info.IsDir() || info.Mode().Perm()&0o111 == 0 {
+		return "", exec.ErrNotFound
+	}
+	return path, nil
 }
 
 func (a *App) ensureDefaults() {
@@ -55,7 +87,7 @@ func (a *App) ensureDefaults() {
 		a.LookupEnv = os.LookupEnv
 	}
 	if a.LookupPath == nil {
-		a.LookupPath = exec.LookPath
+		a.LookupPath = lookPath
 	}
 	if a.Now == nil {
 		a.Now = time.Now

@@ -38,10 +38,14 @@ jobs:
         run: |
           set -eu
           mkdir -p dist
-          for pair in "arm64:arx-linux-arm64" "amd64:arx-linux-amd64"; do
-            arch="${pair%%:*}"
-            name="${pair##*:}"
-            CGO_ENABLED=0 GOOS=linux GOARCH="$arch" \
+          # The arm64 asset targets Android/Termux: GOOS=android avoids the
+          # faccessat2 seccomp kill that a GOOS=linux binary hits on Android.
+          for target in "android arm64 arx-linux-arm64" "linux amd64 arx-linux-amd64"; do
+            set -- $target
+            goos="$1"
+            goarch="$2"
+            name="$3"
+            CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" \
               go build -trimpath -ldflags="-s -w" -o "dist/$name" ./cmd/arx
           done
           cd dist

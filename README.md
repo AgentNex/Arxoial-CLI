@@ -10,7 +10,7 @@ Built for Android Termux (ARM64) with pure-Go SQLite (zero CGO), a Groq dual-mod
 curl -fsSL https://raw.githubusercontent.com/AgentNex/Arxoial-CLI/main/install.sh | sh
 ```
 
-The installer detects `arm64`/`amd64`, downloads the latest release binary, and installs to `$PREFIX/bin` on Termux (or `/usr/local/bin` / `$HOME/.local/bin` elsewhere).
+The installer detects `arm64`/`amd64`, downloads the latest release binary, and installs to `$PREFIX/bin` on Termux (or `/usr/local/bin` / `$HOME/.local/bin` elsewhere). The `arm64` asset is built for Android/Termux (`GOOS=android`) so Go's runtime does not hit Android's seccomp policy; on other ARM64 Linux systems, build from source.
 
 Build from source instead:
 
