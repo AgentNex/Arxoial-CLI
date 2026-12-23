@@ -27,6 +27,8 @@ type App struct {
 	MapTilerBaseURL   string
 	OverpassURL       string
 	ContextDevBaseURL string
+	// DemoWorkerURL overrides the Cloudflare demo Worker base URL in tests.
+	DemoWorkerURL string
 }
 
 // NewApp returns an App wired to the real process environment.

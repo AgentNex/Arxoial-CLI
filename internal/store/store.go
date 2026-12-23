@@ -425,6 +425,39 @@ WHERE id = ?`,
 	return nil
 }
 
+// UpdateLeadDemo stores the generated preview URL and advances the lead's
+// status (normally to DEMO_READY).
+func (s *Store) UpdateLeadDemo(ctx context.Context, id int64, demoURL string, status Status) error {
+	if id <= 0 {
+		return fmt.Errorf("lead_id must be positive, got %d", id)
+	}
+	if !status.Valid() {
+		return fmt.Errorf("invalid lead status %q", status)
+	}
+	demoURL = strings.TrimSpace(demoURL)
+	if demoURL == "" {
+		return errors.New("demo_url is required")
+	}
+	parsed, err := url.Parse(demoURL)
+	if err != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
+		return fmt.Errorf("demo_url must be an http(s) URL, got %q", demoURL)
+	}
+	result, err := s.db.ExecContext(ctx, `
+UPDATE leads SET demo_url = ?, status = ?, updated_at = ? WHERE id = ?`,
+		demoURL, string(status), formatTime(s.nowUTC()), id)
+	if err != nil {
+		return fmt.Errorf("updating demo for lead %d: %w", id, err)
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("checking demo update for lead %d: %w", id, err)
+	}
+	if affected == 0 {
+		return fmt.Errorf("lead %d not found", id)
+	}
+	return nil
+}
+
 type rowScanner interface {
 	Scan(dest ...any) error
 }

@@ -1,0 +1,13 @@
+name = "arx-demo-worker"
+main = "src/index.ts"
+compatibility_date = "2026-12-23"
+workers_dev = true
+
+# Created with: wrangler kv namespace create DEMOS_KV
+# Replace the id below with the namespace id returned by Wrangler / `cf kv namespaces create`.
+[[kv_namespaces]]
+binding = "DEMOS_KV"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+# Required secret (never commit real values):
+# wrangler secret put ARX_DEMO_API_SECRET
