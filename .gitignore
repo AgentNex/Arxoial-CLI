@@ -1,15 +1,20 @@
 # Local build artifacts
-/arx
 /PROMPT.md
 *.exe
 *.test
 *.out
 
-# Local runtime data and secrets
+# Local secrets stay untracked
 .env
 .env.*
 !.env.example
-*.db
+
+# Local database sidecars
 *.db-shm
 *.db-wal
+*.db
 coverage.out
+
+# Phase 1 runtime artifacts intentionally tracked in this private repo
+!/.arxoial/config.yaml
+!/.arxoial/arxoial.db

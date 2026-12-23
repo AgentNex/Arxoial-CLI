@@ -1,0 +1,24 @@
+# arxoial configuration
+# Process environment variables and values from the local .env file override this file.
+# Keep real secrets out of version control.
+
+db_path: ~/.arxoial/arxoial.db
+
+context_dev:
+  api_key: ""
+  monthly_credit_cap: 950
+
+groq:
+  api_key: ""
+
+maptiler:
+  api_key: ""
+
+demo:
+  worker_url: ""
+  api_secret: ""
+
+upi_id: ""
+
+brevo:
+  api_key: ""
