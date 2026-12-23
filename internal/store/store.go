@@ -327,6 +327,133 @@ FROM leads WHERE id = ?`, id,
 	return lead, true, nil
 }
 
+// ListLeadsByStatus returns every lead currently in status, ordered by id.
+func (s *Store) ListLeadsByStatus(ctx context.Context, status Status) ([]Lead, error) {
+	if !status.Valid() {
+		return nil, fmt.Errorf("invalid lead status %q", status)
+	}
+	rows, err := s.db.QueryContext(ctx, `
+SELECT id, arena, niche, name, city, phone, instagram, email, website, lat, lng,
+       source, precheck_json, leak_score, pain_point, recommended_template,
+       recommended_price_inr, demo_url, status, created_at, updated_at
+FROM leads WHERE status = ? ORDER BY id`, string(status))
+	if err != nil {
+		return nil, fmt.Errorf("listing leads with status %s: %w", status, err)
+	}
+	defer rows.Close()
+
+	leads := make([]Lead, 0)
+	for rows.Next() {
+		lead, err := scanLead(rows)
+		if err != nil {
+			return nil, fmt.Errorf("scanning lead with status %s: %w", status, err)
+		}
+		leads = append(leads, lead)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterating leads with status %s: %w", status, err)
+	}
+	return leads, nil
+}
+
+// UpdateLeadPrecheck stores Stage 1 pre-check findings and advances the lead's
+// status (normally to PRECHECKED).
+func (s *Store) UpdateLeadPrecheck(ctx context.Context, id int64, precheckJSON string, status Status) error {
+	if id <= 0 {
+		return fmt.Errorf("lead_id must be positive, got %d", id)
+	}
+	if !status.Valid() {
+		return fmt.Errorf("invalid lead status %q", status)
+	}
+	precheckJSON = strings.TrimSpace(precheckJSON)
+	if precheckJSON == "" {
+		precheckJSON = "{}"
+	}
+	result, err := s.db.ExecContext(ctx, `
+UPDATE leads SET precheck_json = ?, status = ?, updated_at = ? WHERE id = ?`,
+		precheckJSON, string(status), formatTime(s.nowUTC()), id)
+	if err != nil {
+		return fmt.Errorf("updating precheck for lead %d: %w", id, err)
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("checking precheck update for lead %d: %w", id, err)
+	}
+	if affected == 0 {
+		return fmt.Errorf("lead %d not found", id)
+	}
+	return nil
+}
+
+// UpdateLeadAudit stores Stage 2 scoring output, optionally updating the
+// precheck_json payload (for example, to persist the generated WhatsApp hook),
+// and advances the lead's status (normally to AUDITED).
+func (s *Store) UpdateLeadAudit(ctx context.Context, id int64, precheckJSON string, leakScore int, painPoint, template string, priceINR int, status Status) error {
+	if id <= 0 {
+		return fmt.Errorf("lead_id must be positive, got %d", id)
+	}
+	if !status.Valid() {
+		return fmt.Errorf("invalid lead status %q", status)
+	}
+	if leakScore < 0 || leakScore > 100 {
+		return fmt.Errorf("leak score must be between 0 and 100, got %d", leakScore)
+	}
+	if priceINR != 0 && (priceINR < 5500 || priceINR > 9500) {
+		return fmt.Errorf("recommended price must be 0 or between 5500 and 9500 INR, got %d", priceINR)
+	}
+	precheckJSON = strings.TrimSpace(precheckJSON)
+	if precheckJSON == "" {
+		precheckJSON = "{}"
+	}
+	result, err := s.db.ExecContext(ctx, `
+UPDATE leads
+SET precheck_json = ?, leak_score = ?, pain_point = ?, recommended_template = ?,
+    recommended_price_inr = ?, status = ?, updated_at = ?
+WHERE id = ?`,
+		precheckJSON, leakScore, strings.TrimSpace(painPoint), strings.TrimSpace(template),
+		priceINR, string(status), formatTime(s.nowUTC()), id)
+	if err != nil {
+		return fmt.Errorf("updating audit for lead %d: %w", id, err)
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("checking audit update for lead %d: %w", id, err)
+	}
+	if affected == 0 {
+		return fmt.Errorf("lead %d not found", id)
+	}
+	return nil
+}
+
+type rowScanner interface {
+	Scan(dest ...any) error
+}
+
+func scanLead(scanner rowScanner) (Lead, error) {
+	var lead Lead
+	var lat, lng sql.NullFloat64
+	var status string
+	err := scanner.Scan(
+		&lead.ID, &lead.Arena, &lead.Niche, &lead.Name, &lead.City, &lead.Phone,
+		&lead.Instagram, &lead.Email, &lead.Website, &lat, &lng, &lead.Source,
+		&lead.PrecheckJSON, &lead.LeakScore, &lead.PainPoint, &lead.RecommendedTemplate,
+		&lead.RecommendedPriceINR, &lead.DemoURL, &status, &lead.CreatedAt, &lead.UpdatedAt,
+	)
+	if err != nil {
+		return Lead{}, err
+	}
+	if lat.Valid {
+		value := lat.Float64
+		lead.Lat = &value
+	}
+	if lng.Valid {
+		value := lng.Float64
+		lead.Lng = &value
+	}
+	lead.Status = Status(status)
+	return lead, nil
+}
+
 // CountLeadsByStatus returns counts for every pipeline status, including
 // statuses with zero leads.
 func (s *Store) CountLeadsByStatus(ctx context.Context) (map[Status]int, error) {

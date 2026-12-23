@@ -31,6 +31,7 @@ func NewRootCmd(app *App) *cobra.Command {
 	root.AddCommand(newStatusCmd(app))
 	root.AddCommand(newAICmd(app))
 	root.AddCommand(newHuntCmd(app))
+	root.AddCommand(newAuditCmd(app))
 	return root
 }
 
