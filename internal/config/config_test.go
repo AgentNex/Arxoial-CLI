@@ -70,6 +70,8 @@ demo:
 upi_id: yaml@upi
 brevo:
   api_key: yaml-brevo
+  sender_email: sender@example.com
+  sender_name: YAML Sender
 `
 	if err := os.WriteFile(configPath, []byte(yamlConfig), 0o600); err != nil {
 		t.Fatal(err)
@@ -132,6 +134,9 @@ ARX_CONTEXT_DEV_MONTHLY_CREDIT_CAP=800
 	if cfg.Brevo.APIKey != "yaml-brevo" {
 		t.Errorf("Brevo.APIKey = %q, want yaml-brevo", cfg.Brevo.APIKey)
 	}
+	if cfg.Brevo.SenderEmail != "sender@example.com" || cfg.Brevo.SenderName != "YAML Sender" {
+		t.Errorf("Brevo sender = %q/%q, want sender@example.com/YAML Sender", cfg.Brevo.SenderEmail, cfg.Brevo.SenderName)
+	}
 
 	if value, ok := cfg.LookupEnv(EnvGroqAPIKey); !ok || value != "process-groq" {
 		t.Errorf("LookupEnv(GROQ_API_KEY) = %q, %t; want process-groq, true", value, ok)
@@ -144,7 +149,7 @@ ARX_CONTEXT_DEV_MONTHLY_CREDIT_CAP=800
 	}
 	for _, key := range []string{
 		EnvGroqAPIKey, EnvContextDevAPIKey, EnvMapTilerAPIKey, EnvDemoWorkerURL,
-		EnvDemoAPISecret, EnvUPIID, EnvBrevoAPIKey,
+		EnvDemoAPISecret, EnvUPIID, EnvBrevoAPIKey, EnvEmailFrom, EnvEmailFromName,
 	} {
 		if !cfg.Configured(key) {
 			t.Errorf("Configured(%s) = false, want true", key)

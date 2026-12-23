@@ -29,6 +29,8 @@ type App struct {
 	ContextDevBaseURL string
 	// DemoWorkerURL overrides the Cloudflare demo Worker base URL in tests.
 	DemoWorkerURL string
+	// BrevoBaseURL overrides the Brevo API base URL in tests.
+	BrevoBaseURL string
 }
 
 // NewApp returns an App wired to the real process environment.

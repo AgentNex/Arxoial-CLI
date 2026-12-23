@@ -33,6 +33,8 @@ const (
 	EnvDemoAPISecret              = "ARX_DEMO_API_SECRET"
 	EnvUPIID                      = "ARX_UPI_ID"
 	EnvBrevoAPIKey                = "BREVO_API_KEY"
+	EnvEmailFrom                  = "ARX_EMAIL_FROM"
+	EnvEmailFromName              = "ARX_EMAIL_FROM_NAME"
 	EnvContextDevMonthlyCreditCap = "ARX_CONTEXT_DEV_MONTHLY_CREDIT_CAP"
 )
 
@@ -51,6 +53,8 @@ var envSpecs = []EnvSpec{
 	{Name: EnvDemoAPISecret, Required: true, Description: "Shared Bearer token for the demo Worker"},
 	{Name: EnvUPIID, Required: false, Description: "Domestic Indian UPI ID"},
 	{Name: EnvBrevoAPIKey, Required: false, Description: "Brevo API key for the optional email channel"},
+	{Name: EnvEmailFrom, Required: false, Description: "Verified Brevo sender email address"},
+	{Name: EnvEmailFromName, Required: false, Description: "Brevo sender display name"},
 }
 
 var managedEnvKeys = []string{
@@ -61,6 +65,8 @@ var managedEnvKeys = []string{
 	EnvDemoAPISecret,
 	EnvUPIID,
 	EnvBrevoAPIKey,
+	EnvEmailFrom,
+	EnvEmailFromName,
 	EnvContextDevMonthlyCreditCap,
 }
 
@@ -88,7 +94,9 @@ type DemoConfig struct {
 
 // BrevoConfig holds optional email-channel settings.
 type BrevoConfig struct {
-	APIKey string `yaml:"api_key"`
+	APIKey      string `yaml:"api_key"`
+	SenderEmail string `yaml:"sender_email"`
+	SenderName  string `yaml:"sender_name"`
 }
 
 // Config is the effective arxoial configuration after applying defaults,
@@ -144,6 +152,8 @@ upi_id: ""
 
 brevo:
   api_key: ""
+  sender_email: ""
+  sender_name: ""
 `
 
 // EnvSpecs returns the environment settings reported by `arx init`, in a
@@ -269,6 +279,8 @@ func Load(opts LoadOptions) (Config, error) {
 	applyString(&cfg.Demo.APISecret, environment[EnvDemoAPISecret])
 	applyString(&cfg.UPIID, environment[EnvUPIID])
 	applyString(&cfg.Brevo.APIKey, environment[EnvBrevoAPIKey])
+	applyString(&cfg.Brevo.SenderEmail, environment[EnvEmailFrom])
+	applyString(&cfg.Brevo.SenderName, environment[EnvEmailFromName])
 
 	if raw := strings.TrimSpace(environment[EnvContextDevMonthlyCreditCap]); raw != "" {
 		capValue, err := strconv.Atoi(raw)
@@ -370,6 +382,10 @@ func (c *Config) Configured(name string) bool {
 		return strings.TrimSpace(c.UPIID) != ""
 	case EnvBrevoAPIKey:
 		return strings.TrimSpace(c.Brevo.APIKey) != ""
+	case EnvEmailFrom:
+		return strings.TrimSpace(c.Brevo.SenderEmail) != ""
+	case EnvEmailFromName:
+		return strings.TrimSpace(c.Brevo.SenderName) != ""
 	default:
 		return false
 	}

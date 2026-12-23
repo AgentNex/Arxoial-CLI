@@ -133,7 +133,7 @@ func TestInitJSON(t *testing.T) {
 		if check.Name != spec.Name || check.Required != spec.Required {
 			t.Errorf("Environment[%d] = %+v, want name %s required %t", i, check, spec.Name, spec.Required)
 		}
-		wantSet := spec.Name != config.EnvBrevoAPIKey
+		wantSet := spec.Name != config.EnvBrevoAPIKey && spec.Name != config.EnvEmailFrom && spec.Name != config.EnvEmailFromName
 		if check.Set != wantSet {
 			t.Errorf("Environment[%d] %s Set = %t, want %t", i, spec.Name, check.Set, wantSet)
 		}
@@ -315,7 +315,7 @@ upi_id: yaml@upi
 		t.Errorf("Ready = false, warnings = %v; want true from YAML values", result.Warnings)
 	}
 	for _, check := range result.Environment {
-		wantConfigured := check.Name != config.EnvBrevoAPIKey
+		wantConfigured := check.Name != config.EnvBrevoAPIKey && check.Name != config.EnvEmailFrom && check.Name != config.EnvEmailFromName
 		if check.Configured != wantConfigured {
 			t.Errorf("%s Configured = %t, want %t from YAML", check.Name, check.Configured, wantConfigured)
 		}

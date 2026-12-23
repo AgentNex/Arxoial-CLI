@@ -458,6 +458,31 @@ UPDATE leads SET demo_url = ?, status = ?, updated_at = ? WHERE id = ?`,
 	return nil
 }
 
+// UpdateLeadStatus advances a lead to status without touching its other
+// fields.
+func (s *Store) UpdateLeadStatus(ctx context.Context, id int64, status Status) error {
+	if id <= 0 {
+		return fmt.Errorf("lead_id must be positive, got %d", id)
+	}
+	if !status.Valid() {
+		return fmt.Errorf("invalid lead status %q", status)
+	}
+	result, err := s.db.ExecContext(ctx, `
+UPDATE leads SET status = ?, updated_at = ? WHERE id = ?`,
+		string(status), formatTime(s.nowUTC()), id)
+	if err != nil {
+		return fmt.Errorf("updating status for lead %d: %w", id, err)
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("checking status update for lead %d: %w", id, err)
+	}
+	if affected == 0 {
+		return fmt.Errorf("lead %d not found", id)
+	}
+	return nil
+}
+
 type rowScanner interface {
 	Scan(dest ...any) error
 }
