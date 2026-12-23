@@ -18,6 +18,7 @@ func NewRootCmd(app *App) *cobra.Command {
 		Use:           "arx",
 		Short:         "Zero-cost lead hunting, site audits, instant demos, and async UPI pitches",
 		Long:          "arxoial (arx) is a Termux-native CLI for finding Indian prospects, auditing their web presence, generating instant demos, and closing with async UPI pitches.",
+		Version:       currentVersion(),
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		RunE: func(cmd *cobra.Command, _ []string) error {

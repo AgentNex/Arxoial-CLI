@@ -37,6 +37,7 @@ jobs:
       - name: Build static stripped binaries
         run: |
           set -eu
+          VERSION="${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
           mkdir -p dist
           # The arm64 asset targets Android/Termux: GOOS=android avoids the
           # faccessat2 seccomp kill that a GOOS=linux binary hits on Android.
@@ -46,7 +47,7 @@ jobs:
             goarch="$2"
             name="$3"
             CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" \
-              go build -trimpath -ldflags="-s -w" -o "dist/$name" ./cmd/arx
+              go build -trimpath -ldflags="-s -w -X main.version=$VERSION" -o "dist/$name" ./cmd/arx
           done
           cd dist
           sha256sum arx-linux-* > checksums.txt
