@@ -1,0 +1,15 @@
+# Local build artifacts
+/arx
+/PROMPT.md
+*.exe
+*.test
+*.out
+
+# Local runtime data and secrets
+.env
+.env.*
+!.env.example
+*.db
+*.db-shm
+*.db-wal
+coverage.out

@@ -1,0 +1,89 @@
+package main
+
+import (
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"time"
+
+	"github.com/arxoial/arxoial/internal/config"
+)
+
+// App holds the CLI's injectable runtime dependencies. Production code uses
+// NewApp; tests replace the function fields with deterministic fakes.
+type App struct {
+	JSON       bool
+	HomeDir    func() (string, error)
+	Getwd      func() (string, error)
+	LookupEnv  func(string) (string, bool)
+	LookupPath func(string) (string, error)
+	Now        func() time.Time
+}
+
+// NewApp returns an App wired to the real process environment.
+func NewApp() *App {
+	return &App{
+		HomeDir:    os.UserHomeDir,
+		Getwd:      os.Getwd,
+		LookupEnv:  os.LookupEnv,
+		LookupPath: exec.LookPath,
+		Now:        time.Now,
+	}
+}
+
+func (a *App) ensureDefaults() {
+	if a.HomeDir == nil {
+		a.HomeDir = os.UserHomeDir
+	}
+	if a.Getwd == nil {
+		a.Getwd = os.Getwd
+	}
+	if a.LookupEnv == nil {
+		a.LookupEnv = os.LookupEnv
+	}
+	if a.LookupPath == nil {
+		a.LookupPath = exec.LookPath
+	}
+	if a.Now == nil {
+		a.Now = time.Now
+	}
+}
+
+type resolvedPaths struct {
+	homeDir    string
+	configDir  string
+	configPath string
+	envPath    string
+}
+
+func resolvePaths(app *App) (resolvedPaths, error) {
+	homeDir, err := app.HomeDir()
+	if err != nil {
+		return resolvedPaths{}, fmt.Errorf("resolving home directory: %w", err)
+	}
+	cwd, err := app.Getwd()
+	if err != nil {
+		return resolvedPaths{}, fmt.Errorf("resolving working directory: %w", err)
+	}
+	configDir := filepath.Join(homeDir, config.AppDirName)
+	return resolvedPaths{
+		homeDir:    homeDir,
+		configDir:  configDir,
+		configPath: filepath.Join(configDir, config.ConfigFileName),
+		envPath:    filepath.Join(cwd, ".env"),
+	}, nil
+}
+
+func loadConfig(app *App, paths resolvedPaths) (config.Config, error) {
+	cfg, err := config.Load(config.LoadOptions{
+		HomeDir:    paths.homeDir,
+		ConfigPath: paths.configPath,
+		EnvPath:    paths.envPath,
+		LookupEnv:  app.LookupEnv,
+	})
+	if err != nil {
+		return config.Config{}, fmt.Errorf("loading configuration: %w", err)
+	}
+	return cfg, nil
+}
