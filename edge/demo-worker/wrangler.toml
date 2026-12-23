@@ -7,7 +7,7 @@ workers_dev = true
 # Replace the id below with the namespace id returned by Wrangler / `cf kv namespaces create`.
 [[kv_namespaces]]
 binding = "DEMOS_KV"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "d2407beb309b47cab4bd52586a079fb3"
 
 # Required secret (never commit real values):
 # wrangler secret put ARX_DEMO_API_SECRET

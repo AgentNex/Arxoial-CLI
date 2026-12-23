@@ -4,3 +4,4 @@ node_modules/
 .vitest-cache/
 dist/
 *.log
+.deploy/
