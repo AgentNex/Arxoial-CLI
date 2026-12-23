@@ -22,6 +22,11 @@ type App struct {
 
 	// GroqBaseURL overrides the Groq API base URL (tests use an httptest server).
 	GroqBaseURL string
+	// MapTilerBaseURL, OverpassURL, and ContextDevBaseURL override hunter
+	// endpoints in tests; empty values use production defaults.
+	MapTilerBaseURL   string
+	OverpassURL       string
+	ContextDevBaseURL string
 }
 
 // NewApp returns an App wired to the real process environment.
