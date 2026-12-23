@@ -29,6 +29,7 @@ func NewRootCmd(app *App) *cobra.Command {
 
 	root.AddCommand(newInitCmd(app))
 	root.AddCommand(newStatusCmd(app))
+	root.AddCommand(newAICmd(app))
 	return root
 }
 

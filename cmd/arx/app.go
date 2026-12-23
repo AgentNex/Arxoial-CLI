@@ -19,6 +19,9 @@ type App struct {
 	LookupEnv  func(string) (string, bool)
 	LookupPath func(string) (string, error)
 	Now        func() time.Time
+
+	// GroqBaseURL overrides the Groq API base URL (tests use an httptest server).
+	GroqBaseURL string
 }
 
 // NewApp returns an App wired to the real process environment.
